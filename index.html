@@ -1,0 +1,388 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>مركز القيادة والمذاكرة</title>
+    <!-- تضمين Tailwind CSS للتصميم -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- تضمين Phosphor Icons للأيقونات (أخف وأسرع من Lucide في HTML العادي) -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <style>
+        /* تخصيص الألوان والخلفيات */
+        body {
+            background-color: #020617; /* slate-950 */
+            color: #e2e8f0; /* slate-200 */
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+            -webkit-tap-highlight-color: transparent; /* إزالة لون الضغط على الموبايل */
+        }
+        
+        /* إخفاء شريط التمرير الأفقي للأزرار */
+        .scrollbar-hide::-webkit-scrollbar {
+            display: none;
+        }
+        .scrollbar-hide {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* حركات بسيطة */
+        .animate-pulse-slow {
+            animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes fade-in-up {
+            0% { opacity: 0; transform: translateY(10px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in-up {
+            animation: fade-in-up 0.5s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8 pb-20">
+
+    <div class="max-w-4xl mx-auto space-y-6">
+        
+        <!-- الهيدر وشريط التقدم العام -->
+        <header class="bg-slate-900 border border-slate-800 p-5 rounded-2xl shadow-xl">
+            <div class="flex justify-between items-start mb-5">
+                <div>
+                    <h1 class="text-2xl font-bold text-transparent bg-clip-text bg-gradient-to-l from-indigo-400 to-cyan-400 mb-1 flex items-center gap-2">
+                        <i class="ph-fill ph-fire text-indigo-500 text-3xl"></i>
+                        مركز المذاكرة
+                    </h1>
+                    <p class="text-xs text-slate-400">الالتزام هو الجسر بين أهدافك وإنجازاتك.</p>
+                </div>
+                <button onclick="resetProgress()" class="text-[10px] text-slate-500 hover:text-red-400 transition-colors px-2 py-1 border border-slate-800 rounded-lg active:bg-slate-800">
+                    إعادة ضبط
+                </button>
+            </div>
+
+            <div class="space-y-2">
+                <div class="flex justify-between text-xs font-medium">
+                    <span class="text-indigo-400">التقدم الكلي للمعسكر</span>
+                    <span id="overallProgressText" class="text-slate-300">0%</span>
+                </div>
+                <div class="w-full bg-slate-800 rounded-full h-2.5 overflow-hidden border border-slate-700">
+                    <div id="overallProgressBar" class="bg-gradient-to-l from-indigo-500 to-cyan-400 h-full rounded-full transition-all duration-700 ease-out relative" style="width: 0%">
+                        <div class="absolute inset-0 bg-white/20 animate-pulse-slow"></div>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- محدد الأيام (شريط التمرير الأفقي) -->
+        <div id="daysSelector" class="flex overflow-x-auto pb-2 gap-2 snap-x scrollbar-hide">
+            <!-- سيتم إضافة الأزرار هنا عبر الجافاسكريبت -->
+        </div>
+
+        <!-- عرض تفاصيل اليوم المحدد -->
+        <div id="dayContainer" class="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-xl relative overflow-hidden transition-all duration-300">
+            <!-- سيتم إضافة المحتوى هنا عبر الجافاسكريبت -->
+        </div>
+
+    </div>
+
+    <!-- كود الجافاسكريبت للتحكم في المنطق وحفظ البيانات -->
+    <script>
+        // البيانات الأساسية (الجدول المثالي)
+        const initialSchedule = [
+            {
+                dayId: 'wed_6',
+                date: 'الأربعاء 6 مايو',
+                isEmergencyMode: false,
+                tasks: [
+                    { id: 't1', time: '06:00 ص', subject: 'Computer Graphics', desc: 'شابتر 1 (التركيز على فهم الخوارزميات ورسمها)', completed: false },
+                    { id: 't2', time: '09:30 ص', subject: 'Data Comm', desc: 'شابتر 1 (حل أسئلة MCQ)', completed: false },
+                    { id: 't3', time: '01:30 م', subject: 'Database', desc: 'شابتر 1 (شرح الـ Schema بصوت عالٍ)', completed: false },
+                ]
+            },
+            {
+                dayId: 'thu_7',
+                date: 'الخميس 7 مايو',
+                isEmergencyMode: false,
+                tasks: [
+                    { id: 't4', time: '06:00 ص', subject: 'Computer Graphics', desc: 'شابتر 2', completed: false },
+                    { id: 't5', time: '09:30 ص', subject: 'Data Comm', desc: 'شابتر 2', completed: false },
+                    { id: 't6', time: '01:30 م', subject: 'Database', desc: 'شابتر 2', completed: false },
+                ]
+            },
+            {
+                dayId: 'fri_8',
+                date: 'الجمعة 8 مايو',
+                isEmergencyMode: false,
+                tasks: [
+                    { id: 't7', time: '06:00 ص', subject: 'Computer Graphics', desc: 'شابتر 3', completed: false },
+                    { id: 't8', time: '09:30 ص', subject: 'Data Comm', desc: 'شابتر 3', completed: false },
+                    { id: 't9', time: '01:30 م', subject: 'Database', desc: 'شابتر 3', completed: false },
+                ]
+            },
+            {
+                dayId: 'sat_9',
+                date: 'السبت 9 مايو',
+                isEmergencyMode: false,
+                tasks: [
+                    { id: 't10', time: '06:00 ص', subject: 'Computer Graphics', desc: 'شابتر 4 (إنهاء المنهج)', completed: false },
+                    { id: 't11', time: '09:30 ص', subject: 'Data Comm', desc: 'شابتر 4', completed: false },
+                    { id: 't12', time: '01:30 م', subject: 'Database', desc: 'شابتر 4', completed: false },
+                ]
+            },
+            {
+                dayId: 'sun_10',
+                date: 'الأحد 10 مايو',
+                isEmergencyMode: false,
+                tasks: [
+                    { id: 't13', time: '06:00 ص', subject: 'Computer Graphics', desc: 'مراجعة شاملة وحل امتحانات سابقة', completed: false },
+                    { id: 't14', time: '09:30 ص', subject: 'Data Comm', desc: 'شابتر 5', completed: false },
+                    { id: 't15', time: '01:30 م', subject: 'Database', desc: 'شابتر 5', completed: false },
+                ]
+            }
+        ];
+
+        // حالة التطبيق
+        let schedule = [];
+        let activeDayId = 'wed_6';
+
+        // تهيئة التطبيق عند التحميل
+        function initApp() {
+            // محاولة استرجاع البيانات من localStorage (ذاكرة المتصفح)
+            const savedData = localStorage.getItem('studyTrackerData');
+            if (savedData) {
+                schedule = JSON.parse(savedData);
+            } else {
+                // إذا لم توجد بيانات، استخدم الجدول الأساسي
+                schedule = JSON.parse(JSON.stringify(initialSchedule)); // Deep copy
+            }
+            
+            renderDaysSelector();
+            renderActiveDay();
+            updateOverallProgress();
+        }
+
+        // حفظ البيانات في localStorage
+        function saveData() {
+            localStorage.setItem('studyTrackerData', JSON.stringify(schedule));
+            updateOverallProgress();
+        }
+
+        // حساب وتحديث التقدم العام
+        function updateOverallProgress() {
+            let totalTasks = 0;
+            let completedTasks = 0;
+            
+            schedule.forEach(day => {
+                totalTasks += day.tasks.length;
+                completedTasks += day.tasks.filter(t => t.completed).length;
+            });
+
+            const progress = totalTasks === 0 ? 0 : Math.round((completedTasks / totalTasks) * 100);
+            
+            document.getElementById('overallProgressText').textContent = `${progress}%`;
+            document.getElementById('overallProgressBar').style.width = `${progress}%`;
+        }
+
+        // رسم أزرار الأيام
+        function renderDaysSelector() {
+            const selectorContainer = document.getElementById('daysSelector');
+            selectorContainer.innerHTML = ''; // مسح المحتوى القديم
+
+            schedule.forEach(day => {
+                const btn = document.createElement('button');
+                const isActive = day.dayId === activeDayId;
+                
+                btn.className = `snap-center flex-shrink-0 px-4 py-2 rounded-xl text-sm font-medium transition-all duration-300 border ${
+                    isActive 
+                        ? 'bg-indigo-600 border-indigo-500 text-white shadow-lg shadow-indigo-500/20' 
+                        : 'bg-slate-900 border-slate-800 text-slate-400 active:bg-slate-800 active:scale-95'
+                }`;
+                btn.textContent = day.date;
+                btn.onclick = () => {
+                    activeDayId = day.dayId;
+                    renderDaysSelector(); // إعادة التلوين
+                    renderActiveDay();    // عرض محتوى اليوم
+                };
+                
+                selectorContainer.appendChild(btn);
+            });
+        }
+
+        // تفعيل أو إيقاف "خطة الزنقة"
+        function toggleEmergencyMode(dayId) {
+            const dayIndex = schedule.findIndex(d => d.dayId === dayId);
+            if (dayIndex !== -1) {
+                const day = schedule[dayIndex];
+                day.isEmergencyMode = !day.isEmergencyMode;
+                
+                // تحديث المهام بناءً على الحالة الجديدة
+                const originalDay = initialSchedule.find(d => d.dayId === dayId);
+                
+                day.tasks = day.tasks.map((task, idx) => {
+                    return {
+                        ...task,
+                        time: day.isEmergencyMode ? '30 دقيقة' : originalDay.tasks[idx].time,
+                        desc: day.isEmergencyMode ? 'مراجعة سريعة للملخص وحل أسئلة فقط' : originalDay.tasks[idx].desc
+                    };
+                });
+                
+                saveData();
+                renderActiveDay();
+            }
+        }
+
+        // تغيير حالة المهمة (مكتملة / غير مكتملة)
+        function toggleTask(dayId, taskId) {
+            const dayIndex = schedule.findIndex(d => d.dayId === dayId);
+            if (dayIndex !== -1) {
+                const taskIndex = schedule[dayIndex].tasks.findIndex(t => t.id === taskId);
+                if (taskIndex !== -1) {
+                    // عكس الحالة
+                    schedule[dayIndex].tasks[taskIndex].completed = !schedule[dayIndex].tasks[taskIndex].completed;
+                    
+                    // إضافة تأثير اهتزاز خفيف للهاتف إذا أكتملت المهمة (يدعم بعض الهواتف)
+                    if (schedule[dayIndex].tasks[taskIndex].completed && navigator.vibrate) {
+                        navigator.vibrate(50);
+                    }
+                    
+                    saveData();
+                    renderActiveDay();
+                }
+            }
+        }
+
+        // مسح كل التقدم
+        function resetProgress() {
+            // رسالة تأكيد مخصصة للتطبيقات
+            const messageBox = document.createElement('div');
+            messageBox.className = 'fixed inset-0 bg-black/80 flex items-center justify-center z-50 p-4';
+            messageBox.innerHTML = `
+                <div class="bg-slate-900 border border-slate-700 p-6 rounded-2xl max-w-sm w-full animate-fade-in-up">
+                    <h3 class="text-xl font-bold text-white mb-2">تأكيد المسح</h3>
+                    <p class="text-slate-400 mb-6">هل أنت متأكد من تصفير جميع الإنجازات والعودة للبداية؟</p>
+                    <div class="flex gap-3">
+                        <button id="cancelResetBtn" class="flex-1 px-4 py-2 bg-slate-800 text-white rounded-lg active:bg-slate-700">إلغاء</button>
+                        <button id="confirmResetBtn" class="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg active:bg-red-700">نعم، امسح</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(messageBox);
+
+            document.getElementById('cancelResetBtn').onclick = () => messageBox.remove();
+            document.getElementById('confirmResetBtn').onclick = () => {
+                schedule = JSON.parse(JSON.stringify(initialSchedule));
+                activeDayId = schedule[0].dayId;
+                saveData();
+                renderDaysSelector();
+                renderActiveDay();
+                messageBox.remove();
+            };
+        }
+
+        // رسم محتوى اليوم المحدد
+        function renderActiveDay() {
+            const container = document.getElementById('dayContainer');
+            const dayData = schedule.find(d => d.dayId === activeDayId);
+            
+            if (!dayData) return;
+
+            // حساب تقدم اليوم
+            const dayTotal = dayData.tasks.length;
+            const dayCompleted = dayData.tasks.filter(t => t.completed).length;
+            const dayProgress = dayTotal === 0 ? 0 : Math.round((dayCompleted / dayTotal) * 100);
+            const isDayCompleted = dayProgress === 100;
+
+            let html = '';
+
+            // تأثير بصري عند اكتمال اليوم
+            if (isDayCompleted) {
+                html += `<div class="absolute inset-0 bg-gradient-to-br from-green-500/10 to-indigo-500/10 pointer-events-none"></div>`;
+            }
+
+            // هيدر اليوم وزر خطة الزنقة
+            html += `
+                <div class="flex justify-between items-center mb-5 relative z-10">
+                    <h2 class="text-xl font-bold text-white flex items-center gap-2">
+                        <i class="ph ph-calendar-blank text-indigo-400 text-2xl"></i>
+                        مهام اليوم
+                    </h2>
+                    
+                    <button 
+                        onclick="toggleEmergencyMode('${dayData.dayId}')"
+                        class="text-xs px-3 py-1.5 rounded-lg transition-colors font-medium border ${
+                            dayData.isEmergencyMode 
+                                ? 'bg-red-500/20 text-red-400 border-red-500/50 active:bg-red-500/30' 
+                                : 'bg-slate-800 text-slate-400 border-slate-700 active:bg-slate-700'
+                        }"
+                    >
+                        ${dayData.isEmergencyMode ? '🔥 إيقاف الزنقة' : '⚠️ خطة الزنقة'}
+                    </button>
+                </div>
+            `;
+
+            // قائمة المهام
+            html += `<div class="space-y-3 relative z-10">`;
+            
+            dayData.tasks.forEach(task => {
+                html += `
+                    <div 
+                        onclick="toggleTask('${dayData.dayId}', '${task.id}')"
+                        class="group flex items-start gap-3 p-4 rounded-xl cursor-pointer transition-all duration-300 border active:scale-[0.98] ${
+                            task.completed 
+                                ? 'bg-green-950/30 border-green-900/50 opacity-80' 
+                                : 'bg-slate-800/50 border-slate-700'
+                        }"
+                    >
+                        <div class="mt-1 flex-shrink-0">
+                            ${task.completed 
+                                ? `<i class="ph-fill ph-check-circle text-green-500 text-2xl drop-shadow-[0_0_8px_rgba(34,197,94,0.5)]"></i>`
+                                : `<i class="ph ph-circle text-slate-500 text-2xl"></i>`
+                            }
+                        </div>
+                        
+                        <div class="flex-1">
+                            <div class="flex flex-col sm:flex-row sm:justify-between sm:items-start mb-1 gap-1">
+                                <h3 class="text-base font-bold ${task.completed ? 'text-slate-400 line-through' : 'text-slate-100'}">
+                                    ${task.subject}
+                                </h3>
+                                <span class="inline-flex items-center gap-1 text-[10px] px-2 py-0.5 rounded-md font-medium w-fit ${
+                                    task.completed ? 'bg-slate-800 text-slate-500' : 'bg-indigo-500/10 text-indigo-400 border border-indigo-500/20'
+                                }">
+                                    <i class="ph ph-clock"></i>
+                                    ${task.time}
+                                </span>
+                            </div>
+                            <p class="text-xs flex items-center gap-1 mt-1 ${task.completed ? 'text-slate-600' : 'text-slate-400'}">
+                                <i class="ph ph-book-open"></i>
+                                ${task.desc}
+                            </p>
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += `</div>`;
+
+            // رسالة الإنجاز اليومية
+            if (isDayCompleted) {
+                html += `
+                    <div class="mt-6 p-5 bg-gradient-to-r from-green-900/40 to-emerald-900/40 border border-green-500/30 rounded-xl text-center relative z-10 animate-fade-in-up">
+                        <i class="ph-fill ph-trophy text-yellow-400 text-4xl mx-auto mb-2 animate-bounce"></i>
+                        <h3 class="text-lg font-bold text-green-400 mb-1">أسطورة! 🚀</h3>
+                        <p class="text-green-200/70 text-xs">لقد أنهيت مهام اليوم بنجاح. افصل دماغك واسترح الآن!</p>
+                    </div>
+                `;
+            }
+
+            container.innerHTML = html;
+        }
+
+        // تشغيل التطبيق عند تحميل الصفحة
+        window.onload = initApp;
+
+    </script>
+</body>
+</html>
+
+```
+  
